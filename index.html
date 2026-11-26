@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Каталог тортов</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  body { font-family: -apple-system, Arial, sans-serif; background: #17212b; color: #fff; margin: 0; padding: 16px; }
+  h3 { margin: 4px 0 14px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding-bottom: 90px; }
+  .card { background: #2c2f36; border-radius: 16px; overflow: hidden; cursor: pointer; }
+  .card img { width: 100%; height: 140px; object-fit: cover; display: block; }
+  .card p { margin: 8px 12px; font-size: 15px; }
+  .card .price { color: #2d9ee0; margin-top: -2px; }
+  .card.selected { outline: 3px solid #2d9ee0; }
+  .bar { position: fixed; bottom: 0; left: 0; right: 0; background: #1e262f; padding: 10px 16px; display: flex; align-items: center; gap: 10px; }
+  #total { flex: 1; font-size: 15px; }
+  #order { padding: 12px 18px; border: 0; border-radius: 12px; background: #2d9ee0; color: #fff; font-size: 16px; }
+</style>
+</head>
+<body>
+<h3>🎂 Каталог тортов</h3>
+<div class="grid" id="grid"></div>
+<div class="bar">
+  <span id="total">Выберите торт</span>
+  <button id="order">Оформить</button>
+</div>
+
+<script>
+const cakes = [
+  { name: "Шоколадный букет", price: 3500, img: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MDAiIGhlaWdodD0iMzAwIj4KPHJlY3Qgd2lkdGg9IjQwMCIgaGVpZ2h0PSIzMDAiIGZpbGw9IiM1YjNhMjkiLz4KPHRleHQgeD0iMjAwIiB5PSIxNzAiIGZvbnQtc2l6ZT0iOTAiIHRleHQtYW5jaG9yPSJtaWRkbGUiPvCfjas8L3RleHQ+Cjwvc3ZnPg==" },
+  { name: "Ягодный бархат",   price: 3200, img: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MDAiIGhlaWdodD0iMzAwIj4KPHJlY3Qgd2lkdGg9IjQwMCIgaGVpZ2h0PSIzMDAiIGZpbGw9IiM4ZTJmNGYiLz4KPHRleHQgeD0iMjAwIiB5PSIxNzAiIGZvbnQtc2l6ZT0iOTAiIHRleHQtYW5jaG9yPSJtaWRkbGUiPvCfjZM8L3RleHQ+Cjwvc3ZnPg==" },
+  { name: "Карамель и орех",  price: 3800, img: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MDAiIGhlaWdodD0iMzAwIj4KPHJlY3Qgd2lkdGg9IjQwMCIgaGVpZ2h0PSIzMDAiIGZpbGw9IiNiMDdhM2MiLz4KPHRleHQgeD0iMjAwIiB5PSIxNzAiIGZvbnQtc2l6ZT0iOTAiIHRleHQtYW5jaG9yPSJtaWRkbGUiPvCfja88L3RleHQ+Cjwvc3ZnPg==" },
+  { name: "Медовый классик",  price: 2900, img: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MDAiIGhlaWdodD0iMzAwIj4KPHJlY3Qgd2lkdGg9IjQwMCIgaGVpZ2h0PSIzMDAiIGZpbGw9IiNkOWE0NDEiLz4KPHRleHQgeD0iMjAwIiB5PSIxNzAiIGZvbnQtc2l6ZT0iOTAiIHRleHQtYW5jaG9yPSJtaWRkbGUiPvCfjbA8L3RleHQ+Cjwvc3ZnPg==" },
+];
+const tg = window.Telegram.WebApp;
+tg.expand();
+let cart = [];  // {name, price, qty}
+
+function render() {
+  document.getElementById("grid").innerHTML = cakes.map((c, i) =>
+    `<div class="card" onclick="pick(${i})">
+       <img src="${c.img}">
+       <p>${c.name}</p>
+       <p class="price">${c.price.toLocaleString("ru")} ₽/кг</p>
+     </div>`).join("");
+}
+
+function pick(i) {
+  const c = cakes[i];
+  const found = cart.find(x => x.name === c.name);
+  if (found) found.qty += 1; else cart.push({ name: c.name, price: c.price, qty: 1 });
+  updateBar();
+}
+
+function updateBar() {
+  const total = cart.reduce((s, x) => s + x.qty * x.price, 0);
+  const count = cart.reduce((s, x) => s + x.qty, 0);
+  document.getElementById("total").textContent =
+    count ? `${count} поз. — ${total.toLocaleString("ru")} ₽` : "Выберите торт";
+}
+
+document.getElementById("order").onclick = () => {
+  if (!cart.length) return tg.showAlert("Сначала выберите торт 🙂");
+  tg.sendData(JSON.stringify({ items: cart }));
+};
+
+render();
+</script>
+</body>
+</html>
